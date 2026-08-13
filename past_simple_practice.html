@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Past Simple Tense - Interactive Practice</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Roboto Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        },
+                        blue: {
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f1f5f9; /* Slate-100 */
+            color: #1e293b; /* Slate-800 */
+        }
+
+        /* Drag and Drop Styles */
+        .draggable {
+            cursor: grab;
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+        }
+        .draggable:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+        
+        .drop-zone {
+            display: inline-block;
+            min-width: 120px;
+            height: 48px;
+            padding: 0 16px;
+            border: 2px dashed #94a3b8; /* Slate-400 */
+            border-radius: 8px;
+            background-color: #f8fafc; /* Slate-50 */
+            vertical-align: middle;
+            text-align: center;
+            line-height: 44px;
+            color: #64748b; /* Slate-500 */
+            transition: all 0.3s ease;
+            margin: 0 8px;
+        }
+        
+        .drop-zone.drag-over {
+            border-color: #2563eb; /* Blue-600 */
+            background-color: #eff6ff; /* Blue-50 */
+            transform: scale(1.05);
+        }
+        
+        .drop-zone.correct {
+            border-color: #22c55e;
+            background-color: #f0fdf4;
+            color: #16a34a;
+            border-style: solid;
+        }
+
+        .drop-zone.incorrect {
+            border-color: #ef4444;
+            background-color: #fef2f2;
+            color: #dc2626;
+            border-style: solid;
+        }
+
+        /* Shake Animation for incorrect answers */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            background-color: rgba(15, 23, 42, 0.5); /* Slate-900 with opacity */
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col items-center justify-center p-4">
+
+    <main class="w-full max-w-3xl bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200 flex flex-col h-[700px]">
+        
+        <!-- Header -->
+        <header class="bg-slate-800 text-white p-6 text-center">
+            <h1 class="text-2xl md:text-3xl font-bold tracking-tight">English Grammar Practice</h1>
+            <p class="text-slate-300 mt-2 font-medium">The Past Simple Tense</p>
+        </header>
+
+        <!-- Tabs -->
+        <div class="flex border-b border-slate-200">
+            <button id="tab-mixed" class="flex-1 py-4 text-sm md:text-base font-semibold text-blue-600 border-b-2 border-blue-600 hover:bg-slate-50 transition-colors" onclick="switchTab('mixed')">
+                To Be & Regular Verbs
+            </button>
+            <button id="tab-irregular" class="flex-1 py-4 text-sm md:text-base font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50 transition-colors" onclick="switchTab('irregular')">
+                Irregular Verbs
+            </button>
+        </div>
+
+        <div class="flex-1 p-6 md:p-10 flex flex-col relative overflow-y-auto">
+            
+            <!-- Progress Bar -->
+            <div class="mb-8">
+                <div class="flex justify-between text-sm font-medium text-slate-500 mb-2">
+                    <span>Progress</span>
+                    <span id="progress-text">Question 1/5</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500 ease-in-out" style="width: 20%"></div>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div class="flex-1 flex flex-col items-center justify-center text-center w-full">
+                <div id="question-container" class="text-xl md:text-3xl font-medium text-slate-800 leading-loose md:leading-relaxed">
+                    <!-- Question injected via JS -->
+                    She <span class="drop-zone font-mono" id="drop-target">Drag here</span> to the cinema.
+                </div>
+                
+                <!-- Feedback Message -->
+                <div id="feedback-container" class="mt-8 h-12 flex items-center justify-center opacity-0 transition-opacity duration-300">
+                    <!-- Feedback injected via JS -->
+                </div>
+            </div>
+
+            <!-- Options Area (Draggable) -->
+            <div class="mt-auto pt-8 border-t border-slate-100">
+                <p class="text-sm text-slate-400 text-center mb-4 uppercase tracking-wider font-semibold">Drag an answer to the blank</p>
+                <div id="options-container" class="flex flex-wrap justify-center gap-4">
+                    <!-- Options injected via JS -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Completion Modal -->
+    <div id="completion-modal" class="fixed inset-0 modal-overlay z-50 flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white p-8 md:p-12 rounded-2xl shadow-2xl max-w-sm w-full text-center transform scale-95 transition-transform duration-300" id="modal-content">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg class="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-800 mb-2">Excellent!</h2>
+            <p class="text-slate-500 mb-8 font-medium">You have completed all exercises in this section.</p>
+            <button onclick="resetGame()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-xl shadow-md transition-colors duration-200">
+                Try Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Database of questions
+        const questionsData = {
+            mixed: [
+                {
+                    sentence: "I {blank} very tired after the football match yesterday.",
+                    answer: "was",
+                    options: ["am", "was", "were", "been"],
+                    hint: "Chủ ngữ là 'I' đi với động từ to be số ít ở quá khứ."
+                },
+                {
+                    sentence: "We {blank} tennis yesterday afternoon.",
+                    answer: "played",
+                    options: ["play", "played", "playing", "plays"],
+                    hint: "Động từ 'play' có quy tắc, thêm -ed."
+                },
+                {
+                    sentence: "She {blank} like the food at the restaurant last night.",
+                    answer: "didn't",
+                    options: ["don't", "doesn't", "didn't", "wasn't"],
+                    hint: "Câu phủ định quá khứ đơn sử dụng mượn trợ động từ 'did' + not."
+                },
+                {
+                    sentence: "{blank} they at the party last night?",
+                    answer: "Were",
+                    options: ["Was", "Were", "Did", "Are"],
+                    hint: "Chủ ngữ 'they' (số nhiều) cần to be số nhiều ở quá khứ."
+                },
+                {
+                    sentence: "He {blank} hard for the final exam.",
+                    answer: "studied",
+                    options: ["study", "studyed", "studied", "studying"],
+                    hint: "Động từ tận cùng bằng 'y', đổi 'y' thành 'i' rồi thêm -ed."
+                }
+            ],
+            irregular: [
+                {
+                    sentence: "I {blank} to the supermarket yesterday.",
+                    answer: "went",
+                    options: ["go", "goes", "goed", "went"],
+                    hint: "Quá khứ của 'go' là một từ bất quy tắc."
+                },
+                {
+                    sentence: "She {blank} a beautiful new dress for the party.",
+                    answer: "bought",
+                    options: ["buy", "buyed", "bought", "buys"],
+                    hint: "Quá khứ của 'buy' là một từ bất quy tắc."
+                },
+                {
+                    sentence: "They {blank} all the pizza in five minutes.",
+                    answer: "ate",
+                    options: ["eat", "eated", "ate", "eaten"],
+                    hint: "Quá khứ của 'eat' là một từ bất quy tắc."
+                },
+                {
+                    sentence: "He {blank} 5 kilometers this morning.",
+                    answer: "ran",
+                    options: ["run", "runned", "ran", "running"],
+                    hint: "Quá khứ của 'run' đổi nguyên âm 'u' thành 'a'."
+                },
+                {
+                    sentence: "We {blank} our homework right after school.",
+                    answer: "did",
+                    options: ["do", "did", "done", "doing"],
+                    hint: "Quá khứ của 'do' là trợ động từ dùng trong câu hỏi/phủ định, hoặc động từ chính."
+                }
+            ]
+        };
+
+        // Application State
+        let state = {
+            currentTab: 'mixed',
+            currentIndex: 0,
+            isAnimating: false
+        };
+
+        // DOM Elements
+        const DOM = {
+            tabMixed: document.getElementById('tab-mixed'),
+            tabIrregular: document.getElementById('tab-irregular'),
+            progressText: document.getElementById('progress-text'),
+            progressBar: document.getElementById('progress-bar'),
+            questionContainer: document.getElementById('question-container'),
+            optionsContainer: document.getElementById('options-container'),
+            feedbackContainer: document.getElementById('feedback-container'),
+            modal: document.getElementById('completion-modal'),
+            modalContent: document.getElementById('modal-content')
+        };
+
+        function init() {
+            renderQuestion();
+        }
+
+        function switchTab(tabName) {
+            if (state.currentTab === tabName) return;
+            
+            state.currentTab = tabName;
+            state.currentIndex = 0;
+            
+            // Update Tab Styling
+            if (tabName === 'mixed') {
+                DOM.tabMixed.className = "flex-1 py-4 text-sm md:text-base font-semibold text-blue-600 border-b-2 border-blue-600 hover:bg-slate-50 transition-colors";
+                DOM.tabIrregular.className = "flex-1 py-4 text-sm md:text-base font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50 transition-colors";
+            } else {
+                DOM.tabIrregular.className = "flex-1 py-4 text-sm md:text-base font-semibold text-blue-600 border-b-2 border-blue-600 hover:bg-slate-50 transition-colors";
+                DOM.tabMixed.className = "flex-1 py-4 text-sm md:text-base font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 hover:bg-slate-50 transition-colors";
+            }
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const currentQuestions = questionsData[state.currentTab];
+            
+            // Check if finished
+            if (state.currentIndex >= currentQuestions.length) {
+                showModal();
+                return;
+            }
+
+            const q = currentQuestions[state.currentIndex];
+            
+            // Update Progress
+            DOM.progressText.innerText = `Question ${state.currentIndex + 1} / ${currentQuestions.length}`;
+            DOM.progressBar.style.width = `${((state.currentIndex) / currentQuestions.length) * 100}%`;
+            
+            // Clear feedback
+            DOM.feedbackContainer.style.opacity = '0';
+            DOM.feedbackContainer.innerHTML = '';
+
+            // Render Sentence with Drop Zone
+            const sentenceParts = q.sentence.split('{blank}');
+            DOM.questionContainer.innerHTML = `
+                ${sentenceParts[0]}
+                <span class="drop-zone font-mono text-base md:text-xl shadow-inner" id="drop-target" 
+                      ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="handleDrop(event)">
+                    Drop here
+                </span>
+                ${sentenceParts[1]}
+            `;
+
+            // Render Options
+            DOM.optionsContainer.innerHTML = '';
+            
+            // Shuffle options to prevent positional guessing
+            const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = "draggable font-mono text-base md:text-lg font-bold bg-white text-blue-700 border-2 border-blue-200 px-6 py-3 rounded-xl shadow-sm hover:shadow-md hover:border-blue-400 hover:bg-blue-50 select-none";
+                btn.setAttribute('draggable', 'true');
+                btn.innerText = opt;
+                
+                // Add event listeners for Drag & Drop
+                btn.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', opt);
+                    btn.classList.add('opacity-50'); // visual feedback while dragging
+                });
+                
+                btn.addEventListener('dragend', () => {
+                    btn.classList.remove('opacity-50');
+                });
+                
+                // Add click support as fallback for touch/mobile
+                btn.addEventListener('click', () => {
+                    validateAnswer(opt);
+                });
+
+                DOM.optionsContainer.appendChild(btn);
+            });
+            
+            // Optional: Click on drop zone triggers fallback instruction
+            const dropTarget = document.getElementById('drop-target');
+            dropTarget.addEventListener('click', () => {
+                if(!state.isAnimating) {
+                    showFeedback("Hint: Drag a word from below into this box, or tap a word directly.", 'hint');
+                }
+            });
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+            const dropTarget = document.getElementById('drop-target');
+            if(!dropTarget.classList.contains('drag-over') && !state.isAnimating) {
+                dropTarget.classList.add('drag-over');
+            }
+        }
+
+        function dragLeave(ev) {
+            ev.preventDefault();
+            const dropTarget = document.getElementById('drop-target');
+            dropTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(ev) {
+            ev.preventDefault();
+            const dropTarget = document.getElementById('drop-target');
+            dropTarget.classList.remove('drag-over');
+            
+            if (state.isAnimating) return; // Prevent multiple drops
+
+            const data = ev.dataTransfer.getData("text/plain");
+            validateAnswer(data);
+        }
+
+        function validateAnswer(selectedWord) {
+            if (state.isAnimating) return;
+            
+            const currentQuestions = questionsData[state.currentTab];
+            const q = currentQuestions[state.currentIndex];
+            const dropTarget = document.getElementById('drop-target');
+            
+            state.isAnimating = true; // Lock UI
+            
+            dropTarget.innerText = selectedWord;
+
+            if (selectedWord === q.answer) {
+                // Correct Answer
+                dropTarget.classList.remove('incorrect', 'text-slate-500');
+                dropTarget.classList.add('correct');
+                
+                showFeedback(`
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    Chính xác!
+                `, 'success');
+                
+                // Update progress bar early for visual satisfaction
+                DOM.progressBar.style.width = `${((state.currentIndex + 1) / currentQuestions.length) * 100}%`;
+
+                // Proceed to next question after delay
+                setTimeout(() => {
+                    state.currentIndex++;
+                    state.isAnimating = false;
+                    renderQuestion();
+                }, 1200);
+
+            } else {
+                // Incorrect Answer
+                dropTarget.classList.remove('correct');
+                dropTarget.classList.add('incorrect');
+                
+                // Trigger shake animation
+                dropTarget.classList.remove('shake');
+                void dropTarget.offsetWidth; // trigger reflow to restart animation
+                dropTarget.classList.add('shake');
+                
+                showFeedback(`
+                    <div class="flex flex-col items-center">
+                        <div class="flex items-center text-red-600 font-bold mb-1">
+                            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            Chưa chính xác. Thử lại nhé!
+                        </div>
+                        <div class="text-sm text-slate-600 font-normal">Gợi ý: ${q.hint}</div>
+                    </div>
+                `, 'error');
+
+                // Reset drop zone after animation
+                setTimeout(() => {
+                    dropTarget.innerText = 'Drop here';
+                    dropTarget.classList.remove('incorrect', 'shake');
+                    state.isAnimating = false;
+                }, 1500);
+            }
+        }
+
+        function showFeedback(htmlContent, type) {
+            DOM.feedbackContainer.innerHTML = htmlContent;
+            
+            if (type === 'success') {
+                DOM.feedbackContainer.className = "mt-8 flex items-center justify-center transition-opacity duration-300 text-green-600 font-bold text-lg opacity-100";
+            } else if (type === 'error') {
+                DOM.feedbackContainer.className = "mt-8 flex items-center justify-center transition-opacity duration-300 opacity-100";
+            } else if (type === 'hint') {
+                DOM.feedbackContainer.className = "mt-8 flex items-center justify-center transition-opacity duration-300 text-slate-500 font-medium opacity-100";
+            }
+        }
+
+        function showModal() {
+            DOM.progressBar.style.width = '100%';
+            DOM.progressText.innerText = "Completed!";
+            
+            DOM.modal.classList.remove('hidden');
+            // Slight delay to allow display:block to apply before animating opacity
+            setTimeout(() => {
+                DOM.modal.classList.remove('opacity-0');
+                DOM.modalContent.classList.remove('scale-95');
+                DOM.modalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function resetGame() {
+            // Hide Modal
+            DOM.modal.classList.add('opacity-0');
+            DOM.modalContent.classList.remove('scale-100');
+            DOM.modalContent.classList.add('scale-95');
+            
+            setTimeout(() => {
+                DOM.modal.classList.add('hidden');
+                state.currentIndex = 0;
+                renderQuestion();
+            }, 300);
+        }
+
+        // Initialize the app
+        window.onload = init;
+
+    </script>
+</body>
+</html>
